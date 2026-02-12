@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ระบบลงเวลา สกร.ประจำจังหวัดปราจีนบุรี</title>
+    <meta name="theme-color" content="#1e40af">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body { -webkit-tap-highlight-color: transparent; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .no-select { user-select: none; -webkit-user-select: none; }
+        .btn-menu { transition: all 0.2s; font-size: 14px; font-weight: bold; }
+        .btn-menu:active { transform: scale(0.95); }
+    </style>
+</head>
+<body class="bg-slate-100 antialiased text-slate-800">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const ADMIN_PIN = '9798'; 
+        
+        const employees = [
+          { id: 'PRACHIN-001', name: 'นางสาวอัจฉรา โดยอาษา', position: 'นักจัดการงานทั่วไป' },
+          { id: 'PRACHIN-002', name: 'นางสาวอัชรี อรุณเจริญ', position: 'นักวิชาการเงินและบัญชี' },
+          { id: 'PRACHIN-003', name: 'นางสาวบุบผา แก้วประพันธ์', position: 'นักวิชาการศึกษา' },
+          { id: 'PRACHIN-004', name: 'นาสาวสุกัญญา ดำเนิน', position: 'นักวิชาการพัสดุ' },
+          { id: 'PRACHIN-005', name: 'นางสาวศันสนีย์ ไพโรจนวุฒิพงศ์', position: 'นักวิชาการศึกษา' },
+          { id: 'PRACHIN-006', name: 'นางสาววัชราภรณ์ สังฆะสร', position: 'นักวิชาการศึกษา' },
+          { id: 'PRACHIN-007', name: 'นางสาวปรางค์ฐิญา เลิศวิทยานุศิษฏ์', position: 'นักเทคโนโลยีสารสนเทศ' },
+          { id: 'PRACHIN-008', name: 'นางสาวรังสิยา ห้วงน้ำ', position: 'นักวิเคราะห์นโยบายและแผน' },
+          { id: 'PRACHIN-009', name: 'นางสาวชมปวีณ์  ขยันงาน', position: 'นักวิเคราะห์นโยบายและแผน' },
+          { id: 'PRACHIN-010', name: 'นางขวัญสุดา ทองสันเทียะ', position: 'นักวิชาการเงินและบัญชี' },
+          { id: 'PRACHIN-011', name: 'นางสาวพรพิมล  โพธิวงษ์', position: 'นักวิชาการตรวจสอบภายใน' },
+          { id: 'PRACHIN-012', name: 'นางสาวกฤษณา เปลี่ยนศรี', position: 'เจ้าพนักงานธุรการ' },
+          { id: 'PRACHIN-013', name: 'นายจตุรพร  โพดตะ', position: 'นิติกร' },
+          { id: 'PRACHIN-014', name: 'นางสาวประภัสสร เปรมบำรุง', position: 'นักประชาสัมพันธ์' },
+          { id: 'PRACHIN-015', name: 'นางสาวชบาไพร  ขนุนทอง', position: 'นักวิชาการเงินและบัญชี' },
+          { id: 'PRACHIN-016', name: 'นายฤทธิรงค์  หินคำ', position: 'พนักงานขับรถยนต์' },
+          { id: 'PRACHIN-017', name: 'นายศุภสิร กฤษณา', position: 'พนักงานขับรถยนต์' },
+          { id: 'PRACHIN-018', name: 'นาย สนธยา อุ่นผล ', position: 'พนักงานขับรถยนต์' }, 
+        ];
+
+        // ⚠️ ลิงก์ของคุณ
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz0JzdGgsXJVmT2-bQot5-vciE02tNjONxU_4IEVBQR98UPo7MAKSOztLt168JEEEm-/exec';
+
+        const outCompliments = ["เดินทางกลับปลอดภัยครับ 🚗", "พักผ่อนให้เต็มที่นะครับ 🌙", "ขอบคุณที่เหนื่อยมาทั้งวันครับ 💙", "เจอกันพรุ่งนี้ครับ 👋"];
+
+        function TimeAttendanceApp() {
+          const [mode, setMode] = useState('dashboard');
+          const [currentTime, setCurrentTime] = useState(new Date());
+          const [attendanceData, setAttendanceData] = useState({});
+          const [isAdmin, setIsAdmin] = useState(false);
+          const [showPin, setShowPin] = useState(false);
+          const [pinInput, setPinInput] = useState('');
+          const [selectedEmp, setSelectedEmp] = useState(null);
+          const [scanType, setScanType] = useState('in');
+          const [mobileResult, setMobileResult] = useState(null);
+          const [menuEmp, setMenuEmp] = useState(null);
+
+          const [timeLeft, setTimeLeft] = useState(20);
+          const [qrUrl, setQrUrl] = useState('');
+
+          const [deviceId] = useState(() => {
+            let id = localStorage.getItem('prachin_device_id');
+            if (!id) { id = 'DEV-' + Math.random().toString(36).substr(2, 9).toUpperCase(); localStorage.setItem('prachin_device_id', id); }
+            return id;
+          });
+
+          useEffect(() => {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('action') === 'confirm_scan') {
+              setMode('mobile_processing');
+              handleMobileCheckIn(params.get('id'), params.get('type'));
+            }
+            const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+            const sync = setInterval(fetchData, 2000);
+            fetchData();
+            return () => { clearInterval(timer); clearInterval(sync); };
+          }, []);
+
+          // QR Timer Logic
+          useEffect(() => {
+            if (selectedEmp) {
+              const generateQR = () => {
+                const ts = Date.now();
+                const baseUrl = window.location.href.split('?')[0];
+                setQrUrl(`${baseUrl}?action=confirm_scan&id=${selectedEmp.id}&type=${scanType}&ts=${ts}`);
+                setTimeLeft(20);
+              };
+              generateQR();
+              const qrTimer = setInterval(() => {
+                setTimeLeft(prev => {
+                  if (prev <= 1) { generateQR(); return 20; }
+                  return prev - 1;
+                });
+              }, 1000);
+              return () => clearInterval(qrTimer);
+            }
+          }, [selectedEmp, scanType]);
+
+          const fetchData = () => {
+            fetch(`${SCRIPT_URL}?action=getDaily&t=${Date.now()}`)
+              .then(res => res.json()).then(res => { if(res.success) setAttendanceData(res.data); });
+          };
+
+          // 🚀 Mobile Scan Logic (แบบรอผลลัพธ์)
+          const handleMobileCheckIn = (empId, type) => {
+            const emp = employees.find(e => e.id === empId);
+            
+            fetch(SCRIPT_URL, {
+              method: 'POST',
+              body: JSON.stringify({ action: 'scan', empId, type, deviceId: deviceId })
+            })
+            .then(res => res.json())
+            .then(response => {
+                if (response.success) {
+                    setMobileResult({ 
+                        success: true, 
+                        employee: emp, 
+                        time: response.time,
+                        status: response.status,
+                        message: type === 'in' ? (response.status === 'มาสาย' ? 'บันทึกเวลาสาย ⏰' : 'บันทึกเวลาเรียบร้อย ✅') : outCompliments[Math.floor(Math.random() * outCompliments.length)],
+                        type: type
+                    });
+                } else {
+                    setMobileResult({ success: false, message: response.message || "เกิดข้อผิดพลาด" });
+                }
+            })
+            .catch(err => {
+                setMobileResult({ success: false, message: "เชื่อมต่อ Server ไม่ได้" });
+            });
+          };
+
+          // Admin Reset
+          const handleAdminReset = (empId) => {
+            if (confirm("⚠️ ยืนยันการล้างข้อมูลเครื่อง?\n(เพื่อให้พนักงานสแกนลงทะเบียนใหม่ได้)")) {
+              fetch(SCRIPT_URL, { 
+                method: 'POST', 
+                body: JSON.stringify({ action: 'resetDevice', empId }) 
+              }).then(() => {
+                 alert("ล้างเครื่องเรียบร้อย");
+                 setMenuEmp(null);
+                 fetchData();
+              });
+            }
+          };
+
+          // Set Leave Status
+          const handleSetLeave = (empId, leaveType) => {
+            setAttendanceData(prev => ({
+                ...prev,
+                [empId]: { ...prev[empId], status: leaveType, in: '-', out: '-' }
+            }));
+
+            fetch(SCRIPT_URL, { 
+              method: 'POST', 
+              body: JSON.stringify({ action: 'setLeave', empId, leaveType }) 
+            }).then(() => {
+                setMenuEmp(null);
+                fetchData();
+            });
+          };
+
+          const formatTime = (timeStr) => {
+            if (!timeStr || timeStr === '-') return '-';
+            return (typeof timeStr === 'string' && timeStr.includes('T')) ? timeStr.split('T')[1].substring(0, 8) : timeStr;
+          };
+
+          const hasTimeIn = (rec) => rec?.in && rec.in !== '-';
+
+          // --- MOBILE SCREEN ---
+          if (mode === 'mobile_processing') {
+            if (!mobileResult) {
+                return (
+                  <div className="min-h-screen bg-slate-100 flex items-center justify-center p-6 text-center">
+                    <div className="bg-white p-10 rounded-3xl shadow-xl w-full max-w-sm animate-pulse">
+                      <div className="text-6xl mb-6">📡</div>
+                      <h2 className="text-xl font-bold mb-4 text-slate-700">กำลังตรวจสอบข้อมูล...</h2>
+                    </div>
+                  </div>
+                );
+            }
+
+            if (!mobileResult.success) {
+                return (
+                  <div className="min-h-screen bg-slate-100 flex items-center justify-center p-6 text-center">
+                    <div className="bg-white p-8 rounded-3xl shadow-xl w-full max-w-sm">
+                      <div className="text-8xl mb-6 text-red-500">❌</div>
+                      <h2 className="text-2xl font-bold mb-2 text-slate-800">ไม่สามารถลงเวลาได้</h2>
+                      <p className="text-slate-500 mb-6">{mobileResult.message}</p>
+                      <div className="bg-yellow-50 p-4 rounded-xl text-xs text-yellow-800 border border-yellow-100 mb-6 text-left">
+                        <strong>วิธีแก้ไข:</strong><br/>
+                        โปรดแจ้งแอดมินให้กดปุ่ม <b>"ล้างเครื่อง" (สีแดง)</b> ในเมนูแอดมินบนแท็บเล็ต แล้วสแกนใหม่ครับ
+                      </div>
+                      <button onClick={()=>window.close()} className="w-full py-4 bg-slate-200 text-slate-600 rounded-2xl font-bold">ปิดหน้าต่าง</button>
+                    </div>
+                  </div>
+                );
+            }
+
+            const isLate = mobileResult.status === 'มาสาย';
+            const isOut = mobileResult.type === 'out';
+            const headerColor = isOut ? 'bg-orange-500' : (isLate ? 'bg-red-500' : 'bg-green-500');
+            const icon = isOut ? '👋' : '✅';
+            const title = isOut ? 'เลิกงานแล้ว' : 'สำเร็จ!';
+
+            return (
+              <div className="min-h-screen bg-slate-100 flex items-center justify-center p-6 text-center font-sans">
+                <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-in zoom-in duration-300">
+                  <div className={`${headerColor} p-10 text-white`}>
+                    <div className="text-7xl mb-4 shadow-sm">{icon}</div>
+                    <h2 className="text-3xl font-bold mb-2">{title}</h2>
+                    <p className="opacity-90 font-medium">{mobileResult.message}</p>
+                  </div>
+                  <div className="p-8">
+                    <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl shadow-inner border-4 border-white">👤</div>
+                    <h3 className="text-xl font-bold text-slate-800">{mobileResult.employee.name}</h3>
+                    <p className="text-xs text-slate-400 mb-6">{mobileResult.employee.position}</p>
+                    <div className="bg-slate-50 rounded-2xl py-4 mb-6 border border-slate-100">
+                        <span className="text-4xl font-mono font-bold text-slate-700 tracking-wider">{mobileResult.time}</span>
+                        <span className="text-sm ml-2 text-slate-400">น.</span>
+                    </div>
+                    <button onClick={()=>window.close()} className="text-slate-400 text-sm hover:text-slate-600 underline">ปิดหน้าต่างได้เลยครับ</button>
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
+          // --- DASHBOARD SCREEN ---
+          return (
+            <div className="min-h-screen bg-slate-100 flex flex-col no-select font-sans">
+              
+              {showPin && (
+                <div className="fixed inset-0 bg-black/80 z-[100] flex items-center justify-center p-4 backdrop-blur-md">
+                   <div className="bg-white w-full max-w-xs rounded-[2rem] p-8 text-center shadow-2xl animate-in zoom-in">
+                      <h3 className="text-xl font-bold mb-6">รหัสแอดมิน</h3>
+                      <input autoFocus type="password" value={pinInput} onChange={e=>setPinInput(e.target.value)} className="w-full text-center text-4xl tracking-[0.5em] p-4 border-2 rounded-2xl mb-6 focus:outline-none focus:border-blue-500" placeholder="****" />
+                      <div className="flex gap-2">
+                        <button onClick={()=>{ setShowPin(false); setPinInput(''); }} className="flex-1 py-3 bg-slate-100 text-slate-500 rounded-xl font-bold">ยกเลิก</button>
+                        <button onClick={()=>{ if(pinInput===ADMIN_PIN){ setIsAdmin(true); setShowPin(false); setPinInput(''); }else{ alert('รหัสผิด'); setPinInput(''); } }} className="flex-1 py-3 bg-blue-600 text-white rounded-xl font-bold shadow-lg">ยืนยัน</button>
+                      </div>
+                   </div>
+                </div>
+              )}
+
+              <header className="bg-blue-800 text-white p-4 flex justify-between items-center sticky top-0 z-50 shadow-md">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-blue-800 font-bold shadow-sm border-2 border-blue-400">สกร.</div>
+                  <h1 className="font-bold text-lg md:text-xl tracking-tight">ระบบลงเวลา สกร.ปราจีนบุรี</h1>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="hidden md:block font-mono text-xl font-bold text-blue-100">{currentTime.toLocaleTimeString('th-TH')}</div>
+                  <button onClick={()=>isAdmin ? setIsAdmin(false) : setShowPin(true)} className={`px-4 py-2 rounded-full text-xs font-bold transition-all shadow-sm ${isAdmin?'bg-red-500 text-white border-2 border-red-300':'bg-white/10 text-white border border-white/20 hover:bg-white/30'}`}>
+                    {isAdmin ? '🔓 ออกจากระบบ' : '🔒 แอดมิน'}
+                  </button>
+                </div>
+              </header>
+
+              <div className="bg-white p-4 shadow-sm flex gap-4 sticky top-[64px] z-40 border-b">
+                {/* ✅ แก้ไขข้อความปุ่มตามที่ขอ */}
+                <button onClick={()=>setScanType('in')} className={`flex-1 py-5 rounded-2xl font-bold text-lg transition-all ${scanType==='in'?'bg-green-600 text-white shadow-lg scale-[1.02] ring-4 ring-green-100':'bg-slate-50 text-slate-400'}`}>🟢 สแกนลงเวลาปฏิบัติราชการ</button>
+                <button onClick={()=>setScanType('out')} className={`flex-1 py-5 rounded-2xl font-bold text-lg transition-all ${scanType==='out'?'bg-orange-500 text-white shadow-lg scale-[1.02] ring-4 ring-orange-100':'bg-slate-50 text-slate-400'}`}>🟠 สแกนลงเวลาออก</button>
+              </div>
+
+              <main className="flex-1 p-3 md:p-6 w-full max-w-7xl mx-auto pb-24">
+                <div className={`bg-white rounded-2xl shadow-xl border overflow-hidden transition-all duration-300 ${isAdmin?'ring-4 ring-red-400 border-red-500':'border-slate-200'}`}>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead className="bg-slate-50 text-slate-500 text-xs font-bold uppercase border-b">
+                        <tr>
+                            <th className="p-4 pl-6 w-1/4">บุคลากร</th>
+                            <th className="p-4 text-center w-1/6">เข้า / ออก</th>
+                            <th className="p-4 text-center w-1/6">สถานะ</th>
+                            <th className="p-4 text-center w-1/6">เมนู</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {employees.map(emp => {
+                          const rec = attendanceData[emp.id];
+                          const isCheckedIn = hasTimeIn(rec);
+                          
+                          return (
+                            <tr key={emp.id} className="hover:bg-blue-50/30 transition-colors">
+                              <td className="p-4 pl-6" onClick={() => setSelectedEmp(emp)}>
+                                <div className="font-bold text-slate-700 cursor-pointer hover:text-blue-600 transition-colors">{emp.name}</div>
+                                <div className="text-[10px] text-slate-400 uppercase font-medium">{emp.position}</div>
+                              </td>
+                              <td className="p-4 text-center font-bold text-lg whitespace-nowrap">
+                                <span className="text-green-600">{formatTime(rec?.in)}</span>
+                                <span className="mx-2 text-slate-200 font-normal">|</span>
+                                <span className="text-orange-500">{formatTime(rec?.out)}</span>
+                              </td>
+                              <td className="p-4 text-center">
+                                <span className={`px-3 py-1.5 rounded-full text-[10px] font-bold shadow-sm inline-block min-w-[75px] 
+                                  ${rec?.status==='late' ? 'bg-red-100 text-red-600' :
+                                    rec?.status==='sick' ? 'bg-yellow-100 text-yellow-700' :
+                                    rec?.status==='personal' ? 'bg-blue-100 text-blue-700' :
+                                    rec?.status==='vacation' ? 'bg-purple-100 text-purple-700' :
+                                    rec?.status==='official' ? 'bg-teal-100 text-teal-700' :
+                                    isCheckedIn ? 'bg-green-100 text-green-600' : 'bg-slate-100 text-slate-400'
+                                  }`}>
+                                  {rec?.status==='sick'?'ลาป่วย':
+                                   rec?.status==='personal'?'ลากิจ':
+                                   rec?.status==='vacation'?'ลาพักผ่อน':
+                                   rec?.status==='official'?'ไปราชการ':
+                                   rec?.status==='late'?'สาย':
+                                   isCheckedIn ? 'ปกติ' : 'รอสแกน'}
+                                </span>
+                              </td>
+                              <td className="p-4 text-center">
+                                {/* ปุ่มฟันเฟืองสำหรับเปิดเมนู */}
+                                <button 
+                                  onClick={(e) => { e.stopPropagation(); setMenuEmp(emp); }} 
+                                  className="w-10 h-10 rounded-full bg-slate-100 hover:bg-blue-100 text-slate-500 hover:text-blue-600 transition-all shadow-sm flex items-center justify-center text-lg mx-auto"
+                                >
+                                  ⚙️
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </main>
+
+              {/* QR Modal */}
+              {selectedEmp && (
+                <div className="fixed inset-0 bg-black/80 z-[60] flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in">
+                  <div className="bg-white w-full max-w-md rounded-[3rem] p-10 text-center shadow-2xl relative border-b-[12px] border-blue-600">
+                    <button onClick={()=>setSelectedEmp(null)} className="absolute top-6 right-6 w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center text-xl font-bold text-slate-400 hover:bg-slate-200 transition">✕</button>
+                    <h3 className="text-2xl font-bold text-slate-800 mb-1">{selectedEmp.name}</h3>
+                    <p className={`mb-6 font-bold text-lg ${scanType==='in'?'text-green-600':'text-orange-500'}`}>{scanType==='in'?'🟢 บันทึกเวลาเข้างาน':'🟠 บันทึกเวลาออกงาน'}</p>
+                    <div className="bg-white p-5 rounded-[2.5rem] shadow-inner border-2 border-slate-100 inline-block mb-6">
+                        <img src={`https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(window.location.href.split('?')[0]+'?action=confirm_scan&id='+selectedEmp.id+'&type='+scanType+'&ts='+Date.now())}`} className="w-64 h-64 rounded-2xl" alt="QR Code" />
+                    </div>
+                    {/* Progress Bar & Timer */}
+                    <div className="flex items-center justify-center gap-3 mb-2">
+                        <span className="text-4xl font-mono font-bold text-blue-600">{timeLeft}</span>
+                        <span className="text-slate-400 font-bold uppercase text-sm">วินาที</span>
+                    </div>
+                    <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden mb-8 border shadow-inner">
+                        <div className="h-full bg-blue-500 transition-all duration-1000 ease-linear" style={{ width: `${(timeLeft/20)*100}%` }}></div>
+                    </div>
+                    <p className="text-slate-500 animate-pulse font-bold text-lg">📸 สแกนด้วยมือถือส่วนตัว</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Menu Modal (Text Buttons) */}
+              {menuEmp && (
+                <div className="fixed inset-0 bg-black/60 z-[110] flex items-center justify-center p-4 backdrop-blur-sm">
+                  <div className="bg-white w-full max-w-sm rounded-[2.5rem] p-8 text-center shadow-2xl animate-in zoom-in duration-200">
+                    <h3 className="font-bold text-xl mb-1 text-slate-800">{menuEmp.name}</h3>
+                    <p className="text-xs text-slate-400 mb-6 uppercase tracking-widest font-bold">เลือกรายการจัดการ</p>
+                    
+                    {/* ✅ ปุ่มลาเป็นข้อความ (ไม่ใช่ไอคอน) */}
+                    <div className="grid grid-cols-2 gap-3 mb-4">
+                      <button onClick={()=>handleSetLeave(menuEmp.id, 'sick')} className="btn-menu py-4 bg-yellow-50 text-yellow-700 border border-yellow-200 rounded-2xl hover:bg-yellow-100 transition">ลาป่วย</button>
+                      <button onClick={()=>handleSetLeave(menuEmp.id, 'personal')} className="btn-menu py-4 bg-blue-50 text-blue-700 border border-blue-200 rounded-2xl hover:bg-blue-100 transition">ลากิจ</button>
+                      <button onClick={()=>handleSetLeave(menuEmp.id, 'vacation')} className="btn-menu py-4 bg-purple-50 text-purple-700 border border-purple-200 rounded-2xl hover:bg-purple-100 transition">ลาพักผ่อน</button>
+                      <button onClick={()=>handleSetLeave(menuEmp.id, 'official')} className="btn-menu py-4 bg-teal-50 text-teal-700 border border-teal-200 rounded-2xl hover:bg-teal-100 transition">ไปราชการ</button>
+                    </div>
+                    
+                    <button onClick={()=>handleSetLeave(menuEmp.id, null)} className="btn-menu w-full py-3 border-2 border-slate-100 text-slate-500 rounded-2xl hover:bg-slate-50 transition mb-2">ยกเลิก/ล้างสถานะ</button>
+
+                    {/* ปุ่มล้างเครื่อง (แสดงเฉพาะตอนเป็น Admin) */}
+                    {isAdmin && (
+                        <div className="border-t pt-4 mt-2 animate-in slide-in-from-bottom-2">
+                            <button onClick={()=>handleAdminReset(menuEmp.id)} className="btn-menu w-full py-3 bg-red-600 text-white rounded-2xl shadow-lg hover:bg-red-700 flex items-center justify-center gap-2">
+                                🔄 ล้างข้อมูลเครื่อง (Admin)
+                            </button>
+                            <p className="text-[10px] text-red-400 mt-2">กดเมื่อต้องการรีเซ็ตเครื่องพนักงานใหม่</p>
+                        </div>
+                    )}
+
+                    <button onClick={()=>setMenuEmp(null)} className="mt-6 text-slate-400 underline text-sm hover:text-slate-600">ปิดหน้าต่าง</button>
+                  </div>
+                </div>
+              )}
+
+            </div>
+          );
+        }
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<TimeAttendanceApp />);
+    </script>
+</body>
+</html>
